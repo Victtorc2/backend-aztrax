@@ -82,6 +82,55 @@ class VentasProductoPaginado(BaseModel):
     items: list[VentasProducto]
 
 
+class DiaComparado(BaseModel):
+    """Acumulado hasta ese día del mes; None si el día no existe o no ha llegado."""
+
+    dia: int
+    actual: Optional[Decimal] = None
+    anterior: Optional[Decimal] = None
+
+
+class ComparacionMensual(BaseModel):
+    mes: str           # YYYY-MM
+    mes_anterior: str
+    completo: bool     # False si el mes sigue en curso
+    total_actual: Decimal
+    total_anterior_a_la_fecha: Decimal  # mes anterior hasta el mismo día
+    dias: list[DiaComparado]
+
+
+class VentaMes(BaseModel):
+    mes: str
+    vendido: Decimal
+    ganancia: Decimal  # vendido (con descuentos) - costo de los productos
+    ventas: int
+
+
+class VentaDiaSemana(BaseModel):
+    dia: int           # 0 = lunes ... 6 = domingo
+    promedio: Decimal
+    ventas: int
+
+
+class VentaHora(BaseModel):
+    hora: int          # 0-23, hora de Perú
+    ventas: int
+
+
+class VentaCategoria(BaseModel):
+    nombre: str
+    monto: Decimal     # antes de descuentos
+    unidades: int
+
+
+class GraficosDashboard(BaseModel):
+    comparacion: ComparacionMensual
+    meses: list[VentaMes]
+    semana: list[VentaDiaSemana]
+    horas: list[VentaHora]
+    categorias: list[VentaCategoria]
+
+
 class DashboardCompleto(BaseModel):
     """Respuesta agregada con todo lo necesario para pintar el dashboard."""
 

@@ -3,6 +3,7 @@ Rutas del módulo de dashboard (métricas e indicadores).
 
 Endpoints (protegidos con JWT):
     GET /dashboard           -> resumen + series + top + métodos de pago
+    GET /dashboard/graficos  -> comparación, meses, semana, horas y categorías
     GET /dashboard/resumen   -> solo las tarjetas KPI (respuesta ligera)
 
 Pensados para alimentar el panel de inicio del frontend.
@@ -16,8 +17,9 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.dependencies.auth import CurrentUser, get_current_user
-from app.schemas.dashboard import DashboardCompleto, ResumenDashboard, VentaPorDia, VentasProductoPaginado
+from app.schemas.dashboard import DashboardCompleto, GraficosDashboard, ResumenDashboard, VentaPorDia, VentasProductoPaginado
 from app.services.dashboard_service import DashboardService
+from app.services.graficos_service import GraficosService
 from app.utils.fechas import hoy_lima
 
 router = APIRouter(
@@ -25,6 +27,18 @@ router = APIRouter(
     tags=["Dashboard"],
     dependencies=[Depends(get_current_user)],
 )
+
+_PATRON_MES = r"^(?:[1-8][0-9]{3}|9[0-9]{2}[0-8])-(0[1-9]|1[0-2])$"
+
+
+@router.get("/graficos", response_model=GraficosDashboard)
+def obtener_graficos(
+    db: Annotated[Session, Depends(get_db)],
+    _: CurrentUser,
+    mes: str | None = Query(default=None, pattern=_PATRON_MES, description="Mes YYYY-MM (hora de Perú)"),
+) -> GraficosDashboard:
+    """Datos de los gráficos del panel; sin `mes` usa el histórico y el mes actual."""
+    return GraficosService(db).obtener(mes)
 
 
 @router.get("/ventas-por-producto", response_model=VentasProductoPaginado)
@@ -48,7 +62,7 @@ def obtener_dashboard(
     db: Annotated[Session, Depends(get_db)],
     _: CurrentUser,
     mes: str | None = Query(
-        default=None, pattern=r"^(?:[1-8][0-9]{3}|9[0-9]{2}[0-8])-(0[1-9]|1[0-2])$",
+        default=None, pattern=_PATRON_MES,
         description="Mes YYYY-MM (hora de Perú); filtra totales, gráfico y ranking",
     ),
     dias: int = Query(
