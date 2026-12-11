@@ -287,4 +287,19 @@ Datos del negocio para la boleta (configurables en `.env`): `BUSINESS_NAME`,
 `BOLETA_SERIE`. Errores: `404` venta no encontrada / boleta no disponible,
 `400` stock insuficiente, `422` fecha o datos inválidos, `401` sin token.
 
+## Asistente de IA
 
+Chat dentro del panel que consulta el negocio y prepara operaciones (ventas, anulaciones,
+gastos, stock, precios, productos, clientes, abonos y caja) con Claude Sonnet 5.5.
+
+- **Nada se registra sin confirmación.** Las herramientas `preparar_*` solo crean una tarjeta
+  pendiente; la operación se ejecuta en `POST /asistente/acciones/{id}/confirmar`, una sola
+  vez, y solo si sigue siendo igual a lo mostrado (precio, stock, saldo) y no pasó una hora.
+- **Privacidad:** a la API llegan nombres de clientes, productos y cifras del negocio. No se
+  envían documentos, teléfonos ni deudas.
+- **Costo:** `ASISTENTE_PREGUNTAS_DIA` limita las preguntas diarias. El gasto mostrado es
+  aproximado; el límite de dinero se fija en platform.claude.com.
+- **Activación:** definir `ANTHROPIC_API_KEY` en Railway. Sin ella, el resto funciona igual.
+
+Código: `asistente_service.py` (conversación y confirmación), `asistente_consultas.py` y
+`asistente_acciones.py` (para agregar una herramienta basta con añadirla a su diccionario).

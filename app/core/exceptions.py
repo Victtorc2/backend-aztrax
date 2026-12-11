@@ -316,6 +316,30 @@ class AjusteSaldoInvalidoError(AppException):
 
 
 # ---------------------------------------------------------------------------
+# Asistente de IA
+# ---------------------------------------------------------------------------
+class AsistenteNoDisponibleError(AppException):
+    """Falta la clave de la API o el servicio de IA no responde."""
+
+    status_code = 503
+    detail = "El asistente todavía no está activado"
+
+
+class AsistenteNotFoundError(AppException):
+    """La conversación o la acción no existe (o es de otro usuario)."""
+
+    status_code = 404
+    detail = "No se encontró en el asistente"
+
+
+class AsistenteConflictoError(AppException):
+    """La conversación está ocupada o la acción ya no se puede confirmar."""
+
+    status_code = 409
+    detail = "Esta acción ya no está disponible"
+
+
+# ---------------------------------------------------------------------------
 # Reportes
 # ---------------------------------------------------------------------------
 class RangoFechasInvalidoError(AppException):

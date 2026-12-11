@@ -7,6 +7,7 @@ Agrupa todos los routers de los distintos módulos.
 from fastapi import APIRouter
 
 from app.api.routes import (
+    asistente,
     auth,
     banners,
     caja,
@@ -52,6 +53,8 @@ api_router.include_router(gastos.router)
 api_router.include_router(rentabilidad.router)
 # Rotación (velocidad de venta y sugerencias de compra).
 api_router.include_router(rotacion.router)
+# Asistente de IA (consultas y acciones con confirmación).
+api_router.include_router(asistente.router)
 # Catálogo público (API key).
 api_router.include_router(catalogo.router)
 # Banners e imágenes (JWT).

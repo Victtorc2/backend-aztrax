@@ -334,6 +334,12 @@ class VentaService:
         self.db.commit()
         return self.repository.get_by_id(venta_id)  # type: ignore[return-value]
 
+    def cotizar(self, data: VentaCreate) -> tuple[Decimal, Decimal, Decimal]:
+        """(subtotal, descuento, total) de una venta, validada pero SIN registrar."""
+        subtotal, _, _ = self._construir_lineas(data.items)
+        descuento = self._calcular_descuento(subtotal, data.descuento, data.descuento_tipo)
+        return subtotal, descuento, (subtotal - descuento).quantize(Decimal("0.01"))
+
     def _construir_lineas(self, items) -> tuple[Decimal, list[dict], list[tuple]]:
         """
         Valida los items de una venta y construye las líneas de detalle.

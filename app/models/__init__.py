@@ -18,6 +18,12 @@ from app.models.gasto import Gasto
 from app.models.ajuste_saldo import AjusteSaldo
 from app.models.banner import Banner
 from app.models.movimiento_stock import MovimientoStock
+from app.models.asistente import (
+    AsistenteAccion,
+    AsistenteConversacion,
+    AsistenteMensaje,
+    AsistenteUso,
+)
 from app.models.user import Usuario
 
 __all__ = [
@@ -36,4 +42,8 @@ __all__ = [
     "AjusteSaldo",
     "Banner",
     "MovimientoStock",
+    "AsistenteAccion",
+    "AsistenteConversacion",
+    "AsistenteMensaje",
+    "AsistenteUso",
 ]

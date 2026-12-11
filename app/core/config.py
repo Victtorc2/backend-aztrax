@@ -89,7 +89,7 @@ class Settings(BaseSettings):
 
     # Limpia espacios/saltos de línea invisibles que suelen colarse al pegar
     # la key en el panel de Railway (causa típica de 403 con la key "correcta").
-    @field_validator("CATALOG_API_KEY", mode="after")
+    @field_validator("CATALOG_API_KEY", "ANTHROPIC_API_KEY", mode="after")
     @classmethod
     def _strip_api_key(cls, v: str) -> str:
         return v.strip()
@@ -122,6 +122,17 @@ class Settings(BaseSettings):
     # Plazo máximo (en días) durante el cual se puede modificar una venta
     # después de registrada. Pasado ese plazo, la boleta queda en firme.
     VENTA_EDIT_DIAS: int = 3
+
+    # ------------------------------------------------------------------
+    # ASISTENTE DE IA
+    # ------------------------------------------------------------------
+    # Clave de la API de Claude. Solo por variable de entorno; sin ella el
+    # asistente queda apagado y el resto del sistema funciona igual.
+    ANTHROPIC_API_KEY: str = ""
+    # Tope de preguntas por día, entre todos los usuarios.
+    ASISTENTE_PREGUNTAS_DIA: int = 30
+    # Soles por dólar, para mostrar el gasto aproximado.
+    ASISTENTE_TIPO_CAMBIO: float = 3.48
 
     # ------------------------------------------------------------------
     # CONFIG PYDANTIC
