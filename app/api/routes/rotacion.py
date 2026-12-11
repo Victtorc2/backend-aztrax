@@ -2,6 +2,7 @@
 Rutas de rotación de productos (protegidas con JWT):
     GET /rotacion             -> qué se vende más rápido, tendencia y stock
     GET /rotacion/sugerencias -> qué pedir, cuánto y con qué urgencia
+    GET /rotacion/combos      -> qué productos ofrecer juntos y a qué precio
 """
 
 from datetime import date, timedelta
@@ -12,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
+from app.schemas.combos import SugerenciasCombos
 from app.schemas.rotacion import (
     Agrupar,
     FiltroRotacion,
@@ -19,6 +21,7 @@ from app.schemas.rotacion import (
     ReporteRotacion,
     SugerenciaCompra,
 )
+from app.services.combos_service import CombosService
 from app.services.rotacion_service import RotacionService
 from app.utils.fechas import hoy_lima
 
@@ -72,3 +75,14 @@ def obtener_sugerencias(
 ) -> list[SugerenciaCompra]:
     """Ordenado por urgencia y, dentro de ella, por velocidad de venta."""
     return RotacionService(db).sugerencias(cobertura=cobertura)
+
+
+@router.get("/combos", response_model=SugerenciasCombos, summary="Combos sugeridos")
+def obtener_combos(
+    db: Annotated[Session, Depends(get_db)],
+    descuento: Annotated[
+        int, Query(ge=5, le=50, description="% de rebaja sobre el producto parado")
+    ] = 20,
+) -> SugerenciasCombos:
+    """Junta lo que no sale con lo que sí, sin vender nunca por debajo del costo."""
+    return CombosService(db).sugerir(descuento)
