@@ -12,7 +12,7 @@ Todo mediante agregaciones SQL para que rinda con volumen. El rango de fechas
 es opcional; si no se indica, cubre todo el histórico.
 """
 
-from datetime import date, datetime, time
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -26,6 +26,7 @@ from app.schemas.rentabilidad import (
     RentabilidadResumen,
     ReporteRentabilidad,
 )
+from app.utils.fechas import a_lima, filtro_dias
 
 _CERO = Decimal("0.00")
 
@@ -56,11 +57,7 @@ class RentabilidadService:
         Venta y excluye las ventas anuladas (no cuentan en la rentabilidad).
         """
         stmt = stmt.where(Venta.anulada.is_(False))
-        if desde is not None:
-            stmt = stmt.where(Venta.fecha >= datetime.combine(desde, time.min))
-        if hasta is not None:
-            stmt = stmt.where(Venta.fecha <= datetime.combine(hasta, time.max))
-        return stmt
+        return stmt.where(*filtro_dias(Venta.fecha, desde, hasta))
 
     # ------------------------------------------------------------------
     # Por producto
@@ -193,7 +190,7 @@ class RentabilidadService:
         # Acumular por clave de periodo.
         acum: dict[str, dict] = {}
         for row in filas:
-            fecha_dt = row.fecha
+            fecha_dt = a_lima(row.fecha)
             if agrupar == "mes":
                 clave = fecha_dt.strftime("%Y-%m")
             else:

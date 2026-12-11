@@ -15,6 +15,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.sql import Select
 
+from app.models.movimiento_stock import MovimientoStock
 from app.models.producto import Producto
 from app.utils.productos import OrdenProducto, generate_product_code
 
@@ -297,6 +298,13 @@ class ProductoRepository:
             ficha_tecnica=ficha_tecnica,
         )
         self.db.add(producto)
+        self.db.flush()  # asigna el id para el primer movimiento de stock
+        self.db.add(
+            MovimientoStock(
+                producto_id=producto.id, tipo="inicial", cantidad=stock,
+                stock_resultante=stock, nota="Producto creado",
+            )
+        )
         self.db.commit()
         # Re-consultamos con las relaciones cargadas para construir la respuesta.
         return self.get_by_id(producto.id)  # type: ignore[return-value]

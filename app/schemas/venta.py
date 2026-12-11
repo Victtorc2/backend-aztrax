@@ -8,12 +8,14 @@ Incluye:
 - BoletaResponse: metadatos de la boleta generada.
 """
 
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.utils.fechas import FechaPeru
 
 if TYPE_CHECKING:
     from app.models.venta import DetalleVenta, Venta
@@ -192,7 +194,7 @@ class HistorialResponse(BaseModel):
 
     id: int
     numero_boleta: str
-    fecha: datetime
+    fecha: FechaPeru
     subtotal: Decimal
     descuento: Decimal
     total: Decimal
@@ -233,7 +235,7 @@ class VentaDetalleResponse(BaseModel):
 
     id: int
     numero_boleta: str
-    fecha: datetime
+    fecha: FechaPeru
     subtotal: Decimal
     descuento: Decimal
     descuento_tipo: Optional[str]

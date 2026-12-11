@@ -2,10 +2,11 @@
 Schemas Pydantic para banners (administración).
 """
 
-from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.utils.fechas import FechaPeru
 
 
 class BannerCreate(BaseModel):
@@ -28,6 +29,6 @@ class BannerResponse(BaseModel):
     imagen_url: str
     orden: int
     is_active: bool
-    created_at: datetime
+    created_at: FechaPeru
 
     model_config = ConfigDict(from_attributes=True)

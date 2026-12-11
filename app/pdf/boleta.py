@@ -28,6 +28,7 @@ from reportlab.pdfgen import canvas
 
 from app.core.config import settings
 from app.models.venta import Venta
+from app.utils.fechas import a_lima
 from app.utils.numero_letras import monto_en_letras
 
 # --- Dimensiones del ticket -------------------------------------------------
@@ -172,7 +173,7 @@ def generate_boleta_pdf(venta: Venta) -> bytes:
     y = box_bottom - LINE_HEIGHT * 0.8
 
     # --- Datos de la venta y del cliente -------------------------------
-    fecha = venta.fecha
+    fecha = a_lima(venta.fecha)
     label_value("Fecha:", fecha.strftime("%d/%m/%Y"))
     label_value("Hora:", fecha.strftime("%H:%M:%S"))
 

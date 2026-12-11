@@ -2,10 +2,11 @@
 Schemas Pydantic del módulo de fidelización (puntos).
 """
 
-from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.utils.fechas import FechaPeru
 
 
 class CanjeCreate(BaseModel):
@@ -25,7 +26,7 @@ class MovimientoPuntosResponse(BaseModel):
     puntos: int          # con signo: + ganado, - canjeado
     venta_id: Optional[int]
     descripcion: Optional[str]
-    fecha: datetime
+    fecha: FechaPeru
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -12,11 +12,12 @@ Notas de diseño:
   no como ids ni objetos, tal como pide el contrato del endpoint.
 """
 
-from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.utils.fechas import FechaPeru
 
 from app.utils.productos import EstadoProducto, Representacion
 
@@ -143,7 +144,7 @@ class ProductoResponse(BaseModel):
     destacado: bool
     descripcion: Optional[str]
     ficha_tecnica: Optional[str]
-    created_at: datetime
+    created_at: FechaPeru
 
     model_config = ConfigDict(from_attributes=True)
 

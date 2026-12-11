@@ -18,6 +18,7 @@ from app.db.session import get_db
 from app.dependencies.auth import CurrentUser, get_current_user
 from app.schemas.dashboard import DashboardCompleto, ResumenDashboard, VentaPorDia, VentasProductoPaginado
 from app.services.dashboard_service import DashboardService
+from app.utils.fechas import hoy_lima
 
 router = APIRouter(
     prefix="/dashboard",
@@ -96,7 +97,7 @@ def obtener_ventas_por_dia(
     ventana de `dias` que termina en `hasta` (o en hoy). Los días sin ventas
     se rellenan con cero para mantener la serie continua.
     """
-    hasta_real = hasta or date.today()
+    hasta_real = hasta or hoy_lima()
     desde_real = desde or (hasta_real - timedelta(days=dias - 1))
     return DashboardService(db).ventas_por_dia(desde_real, hasta_real)
 

@@ -6,9 +6,10 @@ los datos automáticamente. Separarlos del modelo ORM nos permite controlar
 qué se expone (por ejemplo, NUNCA exponemos `password_hash`).
 """
 
-from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from app.utils.fechas import FechaPeru
 
 
 class UserBase(BaseModel):
@@ -45,6 +46,6 @@ class UserResponse(UserBase):
     """
 
     id: int
-    created_at: datetime
+    created_at: FechaPeru
 
     model_config = ConfigDict(from_attributes=True)

@@ -19,6 +19,7 @@ from app.api.routes import (
     productos,
     por_pedir,
     rentabilidad,
+    rotacion,
     ventas,
     historial,
 )
@@ -49,6 +50,8 @@ api_router.include_router(caja.router)
 api_router.include_router(gastos.router)
 # Rentabilidad (reportes de ganancia).
 api_router.include_router(rentabilidad.router)
+# Rotación (velocidad de venta y sugerencias de compra).
+api_router.include_router(rotacion.router)
 # Catálogo público (API key).
 api_router.include_router(catalogo.router)
 # Banners e imágenes (JWT).

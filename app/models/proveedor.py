@@ -45,6 +45,12 @@ class Proveedor(Base):
     # Observaciones libres (opcional). `Text` admite contenido largo.
     observaciones: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
+    # Días que tarda en llegar un pedido. Se usa para saber con cuánta
+    # anticipación hay que reponer.
+    dias_entrega: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=7, server_default="7"
+    )
+
     # Fecha de creación en UTC, gestionada automáticamente por la BD.
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -2,12 +2,13 @@
 Schemas Pydantic para crédito (fiado): abonos y estado de cuenta.
 """
 
-from datetime import datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.utils.fechas import FechaPeru
 
 
 class MetodoPagoAbono(str, Enum):
@@ -31,7 +32,7 @@ class AbonoResponse(BaseModel):
     monto: Decimal
     metodo_pago: str
     nota: Optional[str]
-    fecha: datetime
+    fecha: FechaPeru
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -41,7 +42,7 @@ class VentaCreditoResponse(BaseModel):
 
     id: int
     numero_boleta: str
-    fecha: datetime
+    fecha: FechaPeru
     total: Decimal
     pagado: Decimal           # total - saldo_pendiente
     saldo_pendiente: Decimal

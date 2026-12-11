@@ -7,9 +7,10 @@ comparación sin distinguir mayúsculas/minúsculas se resuelve en la capa de
 servicio/repositorio (no aquí, para preservar el casing original del usuario).
 """
 
-from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.utils.fechas import FechaPeru
 
 
 class CategoriaBase(BaseModel):
@@ -58,6 +59,6 @@ class CategoriaResponse(CategoriaBase):
     """
 
     id: int
-    created_at: datetime
+    created_at: FechaPeru
 
     model_config = ConfigDict(from_attributes=True)

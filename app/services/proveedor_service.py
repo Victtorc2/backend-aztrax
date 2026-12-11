@@ -77,6 +77,7 @@ class ProveedorService:
             direccion=data.direccion,
             ruc=data.ruc,
             observaciones=data.observaciones,
+            dias_entrega=data.dias_entrega,
         )
 
     def list(self, search: str | None = None) -> Sequence[Proveedor]:
@@ -109,6 +110,9 @@ class ProveedorService:
 
         # Solo los campos que el cliente incluyó en la petición.
         cambios = data.model_dump(exclude_unset=True)
+        # Columna obligatoria: null equivale a "sin cambios".
+        if cambios.get("dias_entrega", 0) is None:
+            del cambios["dias_entrega"]
 
         # Validar duplicados únicamente si esos campos van a cambiar.
         if "nombre" in cambios and cambios["nombre"] is not None:

@@ -6,11 +6,13 @@ espacios), los opcionales vacíos se vuelven None, y Update tiene todos los
 campos opcionales para actualizaciones parciales.
 """
 
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.utils.fechas import FechaPeru
 
 
 def _limpiar_nombre(valor: str) -> str:
@@ -84,7 +86,7 @@ class ClienteResponse(BaseModel):
     fecha_nacimiento: Optional[date]
     puntos: int = 0
     is_active: bool
-    created_at: datetime
+    created_at: FechaPeru
     # Suma de saldos pendientes de todas sus ventas al crédito.
     deuda_total: Decimal = Decimal("0.00")
 
@@ -108,7 +110,7 @@ class CompraResumen(BaseModel):
 
     venta_id: int
     numero_boleta: str
-    fecha: datetime
+    fecha: FechaPeru
     total: Decimal
     metodo_pago: str
     tipo_pago: str
@@ -127,7 +129,7 @@ class PerfilCliente(BaseModel):
     total_compras: int
     total_gastado: Decimal
     ticket_promedio: Decimal
-    ultima_compra: Optional[datetime]
+    ultima_compra: Optional[FechaPeru]
     productos_favoritos: list[ProductoFavorito]
     compras_recientes: list[CompraResumen]
 
@@ -138,6 +140,6 @@ class ClienteInactivo(BaseModel):
     id: int
     nombre: str
     telefono: Optional[str]
-    ultima_compra: Optional[datetime]
+    ultima_compra: Optional[FechaPeru]
     dias_sin_comprar: Optional[int]
     total_gastado: Decimal

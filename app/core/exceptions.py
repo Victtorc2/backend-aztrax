@@ -313,3 +313,13 @@ class AjusteSaldoInvalidoError(AppException):
 
     status_code = 400
     detail = "El ajuste de saldo no es válido"
+
+
+# ---------------------------------------------------------------------------
+# Reportes
+# ---------------------------------------------------------------------------
+class RangoFechasInvalidoError(AppException):
+    """El rango de fechas de un reporte no tiene sentido."""
+
+    status_code = 400
+    detail = "El rango de fechas no es válido"

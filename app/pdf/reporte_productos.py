@@ -11,7 +11,7 @@ paginación automática. La función recibe los productos YA cargados (con sus
 relaciones), por lo que aquí no se consulta la base de datos.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from io import BytesIO
 from typing import Optional, Sequence
@@ -30,6 +30,7 @@ from reportlab.platypus import (
 
 from app.core.config import settings
 from app.models.producto import Producto
+from app.utils.fechas import LIMA
 
 # Colores corporativos del reporte.
 _HEADER_BG = colors.HexColor("#1f2937")    # gris azulado oscuro
@@ -123,7 +124,7 @@ def generate_reporte_productos_pdf(
     # --- Encabezado ----------------------------------------------------
     elementos.append(Paragraph(settings.BUSINESS_NAME.upper(), estilo_negocio))
     elementos.append(Paragraph("REPORTE DE INVENTARIO DE PRODUCTOS", estilo_titulo))
-    emitido = datetime.now(timezone.utc).astimezone().strftime("%d/%m/%Y %H:%M")
+    emitido = datetime.now(LIMA).strftime("%d/%m/%Y %H:%M")
     elementos.append(Paragraph(f"RUC: {settings.BUSINESS_RUC}", estilo_meta))
     elementos.append(Paragraph(f"Emitido: {emitido}", estilo_meta))
     elementos.append(Paragraph(
@@ -245,5 +246,5 @@ def generate_reporte_productos_pdf(
 
 def reporte_filename() -> str:
     """Nombre del archivo del reporte con fecha: reporte_inventario_20260606.pdf."""
-    fecha = datetime.now(timezone.utc).astimezone().strftime("%Y%m%d_%H%M")
+    fecha = datetime.now(LIMA).strftime("%Y%m%d_%H%M")
     return f"reporte_inventario_{fecha}.pdf"

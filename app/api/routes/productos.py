@@ -27,7 +27,9 @@ from app.schemas.producto import (
     ProductosPaginados,
     ProductoUpdate,
 )
+from app.schemas.stock import MovimientoStockResponse, StockCambio
 from app.services.producto_service import ProductoService
+from app.services.stock_service import StockService
 from app.utils.productos import EstadoProducto, OrdenProducto
 
 # La autenticación se aplica a TODO el módulo de forma centralizada.
@@ -269,6 +271,45 @@ def actualizar_producto(
     """
     producto = ProductoService(db).update(producto_id, data)
     return ProductoResponse.from_producto(producto)
+
+
+@router.post(
+    "/{producto_id}/stock",
+    response_model=ProductoResponse,
+    summary="Registrar llegada de mercadería o corregir el stock",
+)
+def cambiar_stock(
+    producto_id: int,
+    data: StockCambio,
+    db: Annotated[Session, Depends(get_db)],
+    _: CurrentUser,
+) -> ProductoResponse:
+    """
+    - `accion=entrada`: suma `cantidad` al stock (llegó mercadería).
+    - `accion=conteo`: fija el stock en `cantidad` (conteo físico).
+
+    El cambio queda en el historial del producto.
+    """
+    StockService(db).cambiar(producto_id, data)
+    return ProductoResponse.from_producto(ProductoService(db).get(producto_id))
+
+
+@router.get(
+    "/{producto_id}/movimientos",
+    response_model=list[MovimientoStockResponse],
+    summary="Historial de stock de un producto",
+)
+def listar_movimientos(
+    producto_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    _: CurrentUser,
+    limite: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[MovimientoStockResponse]:
+    """Entradas, ventas y ajustes del producto, los más recientes primero."""
+    return [
+        MovimientoStockResponse.model_validate(m)
+        for m in StockService(db).historial(producto_id, limite)
+    ]
 
 
 @router.put(

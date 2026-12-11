@@ -31,6 +31,8 @@ from app.repositories.categoria_repository import CategoriaRepository
 from app.repositories.producto_repository import ProductoRepository
 from app.repositories.proveedor_repository import ProveedorRepository
 from app.schemas.producto import ProductoCreate, ProductoUpdate
+from app.schemas.stock import TipoMovimientoStock
+from app.services.stock_service import StockService
 from app.utils.productos import calculate_stock_status
 
 
@@ -39,6 +41,7 @@ class ProductoService:
 
     def __init__(self, db: Session) -> None:
         self.repository = ProductoRepository(db)
+        self.stock = StockService(db)
         # Repos auxiliares para validar las relaciones (categoría/proveedor).
         self.categoria_repository = CategoriaRepository(db)
         self.proveedor_repository = ProveedorRepository(db)
@@ -244,6 +247,15 @@ class ProductoService:
 
         if not cambios:
             return producto
+
+        # Cambiar el stock desde la ficha cuenta como ajuste en el historial.
+        # Se anota antes de `update` para que ambos entren en el mismo commit.
+        if cambios.get("stock") is not None:
+            delta = cambios["stock"] - producto.stock
+            producto.stock = cambios["stock"]
+            self.stock.registrar(
+                producto, delta, TipoMovimientoStock.AJUSTE, nota="Editado en la ficha"
+            )
 
         return self.repository.update(producto, cambios)
 

@@ -10,7 +10,7 @@ Las fechas se manejan con límites de día completo para evitar problemas de
 zona horaria al comparar columnas DateTime.
 """
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, or_, select
@@ -29,9 +29,8 @@ from app.schemas.dashboard import (
     VentasProducto,
     VentasProductoPaginado,
 )
+from app.utils.fechas import LIMA, a_lima, a_utc, filtro_dias, hoy_lima
 from app.utils.productos import EstadoProducto
-
-_LIMA = timezone(timedelta(hours=-5))
 
 _CERO = Decimal("0.00")
 
@@ -57,19 +56,18 @@ class DashboardService:
     # ------------------------------------------------------------------
     def _resumen(self, periodo=None) -> ResumenDashboard:
         db = self.db
-        hoy = date.today()
-        inicio = datetime.combine(hoy, time.min)
-        fin = datetime.combine(hoy, time.max)
+        hoy = hoy_lima()
+        ventas_de_hoy = filtro_dias(Venta.fecha, hoy, hoy)
 
         # Ventas de hoy (excluye anuladas).
         ventas_hoy = db.scalar(
             select(func.count())
             .select_from(Venta)
-            .where(Venta.fecha.between(inicio, fin), Venta.anulada.is_(False))
+            .where(*ventas_de_hoy, Venta.anulada.is_(False))
         ) or 0
         monto_hoy = db.scalar(
             select(func.coalesce(func.sum(Venta.total), 0)).where(
-                Venta.fecha.between(inicio, fin), Venta.anulada.is_(False)
+                *ventas_de_hoy, Venta.anulada.is_(False)
             )
         )
 
@@ -136,14 +134,14 @@ class DashboardService:
         Atajo sobre `_ventas_por_dia_rango` para la ventana que termina hoy.
         """
         if periodo:
-            desde = periodo[0].astimezone(_LIMA).date()
-            hasta = periodo[1].astimezone(_LIMA).date() - timedelta(days=1)
-            return self._ventas_por_dia_rango(desde, hasta, periodo)
+            desde = a_lima(periodo[0]).date()
+            hasta = a_lima(periodo[1]).date() - timedelta(days=1)
+            return self._ventas_por_dia_rango(desde, hasta)
         dias = max(1, min(dias, self.MAX_DIAS))
-        hoy = date.today()
+        hoy = hoy_lima()
         return self._ventas_por_dia_rango(hoy - timedelta(days=dias - 1), hoy)
 
-    def _ventas_por_dia_rango(self, desde: date, hasta: date, periodo=None) -> list[VentaPorDia]:
+    def _ventas_por_dia_rango(self, desde: date, hasta: date) -> list[VentaPorDia]:
         """
         Ventas agrupadas por día en el rango [desde, hasta] (ambos inclusive).
 
@@ -160,17 +158,9 @@ class DashboardService:
             desde = hasta - timedelta(days=self.MAX_DIAS - 1)
             span = self.MAX_DIAS
 
-        inicio = datetime.combine(desde, time.min)
-        fin = datetime.combine(hasta, time.max)
-
-        if periodo:
-            desde = periodo[0].astimezone(_LIMA).date()
-            inicio = periodo[0]
-
         filas = self.db.execute(
             select(Venta.fecha, Venta.total).where(
-                Venta.fecha >= inicio,
-                Venta.fecha < periodo[1] if periodo else Venta.fecha <= fin,
+                *filtro_dias(Venta.fecha, desde, hasta),
                 Venta.anulada.is_(False),
             )
         ).all()
@@ -178,10 +168,7 @@ class DashboardService:
         # Acumular por día.
         acum: dict[date, dict] = {}
         for fecha_dt, total in filas:
-            if periodo:
-                fecha_dt = fecha_dt.replace(tzinfo=timezone.utc) if fecha_dt.tzinfo is None else fecha_dt
-                fecha_dt = fecha_dt.astimezone(_LIMA)
-            d = fecha_dt.date()
+            d = a_lima(fecha_dt).date()
             slot = acum.setdefault(d, {"cantidad": 0, "monto": _CERO})
             slot["cantidad"] += 1
             slot["monto"] += Decimal(total)
@@ -323,9 +310,9 @@ class DashboardService:
         periodo = None
         if mes:
             anio, numero = map(int, mes.split("-"))
-            inicio = datetime(anio, numero, 1, tzinfo=_LIMA)
-            fin = datetime(anio + (numero == 12), numero % 12 + 1, 1, tzinfo=_LIMA)
-            periodo = (inicio.astimezone(timezone.utc), fin.astimezone(timezone.utc))
+            inicio = datetime(anio, numero, 1, tzinfo=LIMA)
+            fin = datetime(anio + (numero == 12), numero % 12 + 1, 1, tzinfo=LIMA)
+            periodo = (a_utc(inicio), a_utc(fin))
         return DashboardCompleto(
             resumen=self._resumen(periodo),
             ventas_por_dia=self._ventas_por_dia(dias, periodo),

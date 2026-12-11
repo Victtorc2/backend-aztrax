@@ -2,12 +2,13 @@
 Schemas Pydantic del módulo de gastos / egresos y del saldo de dinero.
 """
 
-from datetime import datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.utils.fechas import FechaPeru
 
 
 class MetodoPagoGasto(str, Enum):
@@ -52,7 +53,7 @@ class GastoResponse(BaseModel):
     proveedor_nombre: Optional[str] = None
     descripcion: Optional[str]
     caja_id: Optional[int]
-    fecha: datetime
+    fecha: FechaPeru
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -111,6 +112,6 @@ class AjusteSaldoResponse(BaseModel):
     metodo_pago: str
     monto: Decimal      # con signo (positivo sube el saldo, negativo lo baja)
     motivo: str
-    fecha: datetime
+    fecha: FechaPeru
 
     model_config = ConfigDict(from_attributes=True)

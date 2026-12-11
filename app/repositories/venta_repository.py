@@ -8,7 +8,7 @@ Encapsula el acceso a datos de `ventas` y `detalle_venta`. Incluye:
   producto) para evitar N+1 al construir boletas e historial.
 """
 
-from datetime import date, datetime, time
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional, Sequence
 
@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.config import settings
 from app.models.producto import Producto
 from app.models.venta import DetalleVenta, Venta
+from app.utils.fechas import filtro_dias
 
 
 class VentaRepository:
@@ -164,14 +165,8 @@ class VentaRepository:
         if boleta and boleta.strip():
             condiciones.append(Venta.numero_boleta.ilike(f"%{boleta.strip()}%"))
         if fecha is not None:
-            # Día completo [00:00:00, 23:59:59.999999].
-            inicio = datetime.combine(fecha, time.min)
-            fin = datetime.combine(fecha, time.max)
-            condiciones.append(Venta.fecha.between(inicio, fin))
-        if fecha_inicio is not None:
-            condiciones.append(Venta.fecha >= datetime.combine(fecha_inicio, time.min))
-        if fecha_fin is not None:
-            condiciones.append(Venta.fecha <= datetime.combine(fecha_fin, time.max))
+            condiciones.extend(filtro_dias(Venta.fecha, fecha, fecha))
+        condiciones.extend(filtro_dias(Venta.fecha, fecha_inicio, fecha_fin))
 
         for c in condiciones:
             stmt = stmt.where(c)
@@ -199,11 +194,9 @@ class VentaRepository:
 
     def get_by_fecha(self, fecha: date) -> Sequence[Venta]:
         """Búsqueda por fecha exacta (día completo)."""
-        inicio = datetime.combine(fecha, time.min)
-        fin = datetime.combine(fecha, time.max)
         stmt = (
             self._base_select()
-            .where(Venta.fecha.between(inicio, fin))
+            .where(*filtro_dias(Venta.fecha, fecha, fecha))
             .order_by(Venta.fecha.desc(), Venta.id.desc())
         )
         return self.db.scalars(stmt).unique().all()

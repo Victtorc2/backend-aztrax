@@ -104,6 +104,7 @@ class ProveedorRepository:
         direccion: Optional[str] = None,
         ruc: Optional[str] = None,
         observaciones: Optional[str] = None,
+        dias_entrega: int = 7,
     ) -> Proveedor:
         """Crea y persiste un nuevo proveedor (datos ya normalizados)."""
         proveedor = Proveedor(
@@ -112,6 +113,7 @@ class ProveedorRepository:
             direccion=direccion,
             ruc=ruc,
             observaciones=observaciones,
+            dias_entrega=dias_entrega,
         )
         self.db.add(proveedor)
         self.db.commit()

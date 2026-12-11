@@ -7,6 +7,21 @@ limpia y modular, listo para integración con un frontend (React).
 
 ## Novedades (mejoras posteriores)
 
+### Rotación, compras sugeridas e historial de stock
+
+- **Rotación** (`GET /rotacion`): venta diaria por producto o por modelo, tendencia
+  frente al periodo anterior y días que alcanza el stock. No cuenta los días
+  agotados ni los anteriores al alta del producto.
+- **Sugerencias** (`GET /rotacion/sugerencias?cobertura=30`): qué pedir y cuánto
+  = venta diaria × (`proveedores.dias_entrega` + cobertura) − stock.
+- **Historial de stock** (`movimientos_stock`): `POST /productos/{id}/stock`
+  (`entrada` | `conteo`) y `GET /productos/{id}/movimientos`. Todo cambio de stock
+  debe pasar por `StockService` para que el historial cuadre.
+- **Fechas**: se guardan en UTC y se filtran, agrupan y devuelven en hora de Perú
+  (`app/utils/fechas.py`).
+- Migraciones `0022` (corrige ventas nocturnas mal fechadas; guarda la fecha
+  original en `ventas_fecha_original`) y `0023` (historial y días de entrega).
+
 ### Clientes, fiado y rentabilidad (último módulo)
 
 - **Clientes**: CRUD completo (`/clientes`), búsqueda por nombre/documento/teléfono,

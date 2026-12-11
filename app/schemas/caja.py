@@ -2,12 +2,13 @@
 Schemas Pydantic del módulo de caja diaria (apertura, cierre, arqueo).
 """
 
-from datetime import datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.utils.fechas import FechaPeru
 
 
 class TipoMovimientoCaja(str, Enum):
@@ -50,7 +51,7 @@ class MovimientoCajaResponse(BaseModel):
     tipo: str
     monto: Decimal
     motivo: Optional[str]
-    fecha: datetime
+    fecha: FechaPeru
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -76,8 +77,8 @@ class CajaResponse(BaseModel):
     diferencia: Optional[Decimal]
     nota_apertura: Optional[str]
     nota_cierre: Optional[str]
-    abierta_at: datetime
-    cerrada_at: Optional[datetime]
+    abierta_at: FechaPeru
+    cerrada_at: Optional[FechaPeru]
     movimientos: list[MovimientoCajaResponse]
 
 
@@ -90,7 +91,7 @@ class CajaHistorialItem(BaseModel):
     monto_esperado: Optional[Decimal]
     monto_declarado: Optional[Decimal]
     diferencia: Optional[Decimal]
-    abierta_at: datetime
-    cerrada_at: Optional[datetime]
+    abierta_at: FechaPeru
+    cerrada_at: Optional[FechaPeru]
 
     model_config = ConfigDict(from_attributes=True)

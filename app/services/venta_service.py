@@ -11,7 +11,7 @@ Responsabilidades:
 No conoce FastAPI: lanza excepciones de dominio que la API traduce a HTTP.
 """
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Optional, Sequence
 
@@ -36,7 +36,10 @@ from app.repositories.cliente_repository import ClienteRepository
 from app.repositories.producto_repository import ProductoRepository
 from app.repositories.venta_repository import VentaRepository
 from app.schemas.venta import DescuentoTipo, TipoPago, VentaCreate
+from app.schemas.stock import TipoMovimientoStock
 from app.services.puntos_service import PuntosService
+from app.services.stock_service import StockService
+from app.utils.fechas import LIMA, a_utc
 from app.utils.productos import calculate_stock_status
 
 
@@ -49,6 +52,7 @@ class VentaService:
     def __init__(self, db: Session) -> None:
         self.db = db
         self.repository = VentaRepository(db)
+        self.stock = StockService(db)
         self.producto_repository = ProductoRepository(db)
         self.cliente_repository = ClienteRepository(db)
 
@@ -76,17 +80,14 @@ class VentaService:
             raise VentaInvalidaError("La venta debe incluir al menos un producto")
 
         # Validar antes de crear clientes, consumir correlativos o modificar stock.
-        ahora = datetime.now(timezone.utc)
-        hoy = ahora.astimezone(timezone(timedelta(hours=-5))).date()
+        ahora = datetime.now(LIMA)
+        hoy = ahora.date()
         if data.fecha is not None and not hoy - timedelta(days=4) <= data.fecha <= hoy:
             raise VentaInvalidaError(
                 "La fecha de la boleta debe estar entre hoy y 4 días anteriores (hora de Perú)"
             )
-        # Conservar el formato de fecha/hora sin zona usado por historial y PDF.
-        fecha = (
-            datetime.combine(data.fecha, ahora.time().replace(tzinfo=None))
-            if data.fecha is not None else None
-        )
+        # Día elegido + hora actual, ambos de Perú, guardados en UTC.
+        fecha = a_utc(datetime.combine(data.fecha or hoy, ahora.time(), tzinfo=LIMA))
 
         subtotal, detalles, productos_cant = self._construir_lineas(data.items)
 
@@ -138,11 +139,10 @@ class VentaService:
             fecha=fecha,
         )
 
-        # Descontar stock y recalcular estado (reutiliza la regla de Fase 5).
+        # Descontar stock, recalcular estado y anotar el movimiento.
         for producto, cantidad in productos_cant:
-            producto.stock -= cantidad
-            producto.estado = calculate_stock_status(
-                producto.stock, producto.stock_minimo
+            self.stock.aplicar(
+                producto, -cantidad, TipoMovimientoStock.VENTA, venta_id=venta.id
             )
 
         # Vincular la venta a la caja abierta (si la hay) para el arqueo.
@@ -181,10 +181,9 @@ class VentaService:
         for detalle in venta.detalles:
             if detalle.producto_id is None or detalle.producto is None:
                 continue
-            producto = detalle.producto
-            producto.stock += detalle.cantidad
-            producto.estado = calculate_stock_status(
-                producto.stock, producto.stock_minimo
+            self.stock.aplicar(
+                detalle.producto, detalle.cantidad,
+                TipoMovimientoStock.ANULACION, venta_id=venta.id,
             )
 
         # Revertir los puntos de fidelización que otorgó.
@@ -245,9 +244,12 @@ class VentaService:
         if not data.items:
             raise VentaInvalidaError("La venta debe incluir al menos un producto")
 
-        # 1. Revertir efectos de la venta actual.
+        # 1. Revertir efectos de la venta actual. Se recuerda el stock previo para
+        # anotar un solo movimiento por producto con la diferencia neta.
+        stock_previo: dict = {}
         for det in venta.detalles:
             if det.producto_id is not None and det.producto is not None:
+                stock_previo.setdefault(det.producto, det.producto.stock)
                 det.producto.stock += det.cantidad
                 det.producto.estado = calculate_stock_status(
                     det.producto.stock, det.producto.stock_minimo
@@ -312,11 +314,17 @@ class VentaService:
         venta.cliente_id = cliente_id
         venta.saldo_pendiente = saldo
 
-        # 5. Descontar el stock nuevo.
+        # 5. Descontar el stock nuevo y anotar la diferencia neta.
         for producto, cantidad in productos_cant:
+            stock_previo.setdefault(producto, producto.stock)
             producto.stock -= cantidad
             producto.estado = calculate_stock_status(
                 producto.stock, producto.stock_minimo
+            )
+        for producto, previo in stock_previo.items():
+            self.stock.registrar(
+                producto, producto.stock - previo,
+                TipoMovimientoStock.EDICION, venta_id=venta.id,
             )
 
         # 6. Re-otorgar puntos según el total final.

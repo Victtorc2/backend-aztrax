@@ -11,10 +11,11 @@ Detalles de diseño:
   actualizaciones parciales (PATCH-like) vía PUT.
 """
 
-from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.utils.fechas import FechaPeru
 
 
 def _limpiar_nombre(valor: str) -> str:
@@ -48,6 +49,7 @@ class ProveedorCreate(BaseModel):
     )
     ruc: Optional[str] = Field(default=None, max_length=20, examples=["20456789123"])
     observaciones: Optional[str] = Field(default=None, examples=["Entrega los lunes"])
+    dias_entrega: int = Field(default=7, ge=0, le=180, examples=[7])
 
     @field_validator("nombre")
     @classmethod
@@ -74,6 +76,7 @@ class ProveedorUpdate(BaseModel):
     direccion: Optional[str] = Field(default=None, max_length=255)
     ruc: Optional[str] = Field(default=None, max_length=20)
     observaciones: Optional[str] = Field(default=None)
+    dias_entrega: Optional[int] = Field(default=None, ge=0, le=180)
 
     @field_validator("nombre")
     @classmethod
@@ -96,6 +99,7 @@ class ProveedorResponse(BaseModel):
     direccion: Optional[str]
     ruc: Optional[str]
     observaciones: Optional[str]
-    created_at: datetime
+    dias_entrega: int
+    created_at: FechaPeru
 
     model_config = ConfigDict(from_attributes=True)

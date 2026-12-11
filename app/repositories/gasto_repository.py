@@ -8,7 +8,7 @@ Además del CRUD de `gastos`, agrega:
 - Los gastos en efectivo de una sesión de caja (para el arqueo).
 """
 
-from datetime import date, datetime, time
+from datetime import date
 from decimal import Decimal
 from typing import Optional, Sequence
 
@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.models.ajuste_saldo import AjusteSaldo
 from app.models.gasto import Gasto
 from app.models.venta import Abono, Venta
+from app.utils.fechas import filtro_dias
 
 _CERO = Decimal("0.00")
 
@@ -67,10 +68,7 @@ class GastoRepository:
             stmt = stmt.where(Gasto.metodo_pago == metodo_pago)
         if proveedor_id is not None:
             stmt = stmt.where(Gasto.proveedor_id == proveedor_id)
-        if fecha_inicio is not None:
-            stmt = stmt.where(Gasto.fecha >= datetime.combine(fecha_inicio, time.min))
-        if fecha_fin is not None:
-            stmt = stmt.where(Gasto.fecha <= datetime.combine(fecha_fin, time.max))
+        stmt = stmt.where(*filtro_dias(Gasto.fecha, fecha_inicio, fecha_fin))
         stmt = stmt.order_by(Gasto.fecha.desc(), Gasto.id.desc()).limit(limite)
         return self.db.scalars(stmt).unique().all()
 
